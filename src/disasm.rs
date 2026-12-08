@@ -7,14 +7,14 @@
 //! no second opcode list to keep in step.
 //!
 //! ```
-//! use rsemu::cpu::mos6502::disasm::disassemble;
+//! use rsemu_cpu_mos6502::disasm::disassemble;
 //!
 //! let d = disassemble(0xc000, &[0xbd, 0x34, 0x12]);
 //! assert_eq!(format!("{d}"), "LDA $1234,X");
 //! assert_eq!(d.len, 3);
 //! ```
 
-use core::fmt;
+use ::core::fmt;
 
 use super::isa::{Class, Insn, Mode, Variant, decode_as};
 

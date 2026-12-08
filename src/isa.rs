@@ -44,7 +44,7 @@
 //! the NMOS part left undocumented — is from the **W65C02S datasheet** (Western
 //! Design Center), section 7 and its opcode matrix.
 
-use core::fmt;
+use ::core::fmt;
 
 /// Which member of the family this core is.
 ///

@@ -50,8 +50,8 @@
 //!
 //! ```
 //! use std::sync::Arc;
-//! use rsemu::core::space::{AddressSpace, RamStore, Region};
-//! use rsemu::cpu::mos6502::{Config, Mos6502};
+//! use rsemu_core::space::{AddressSpace, RamStore, Region};
+//! use rsemu_cpu_mos6502::{Config, Mos6502};
 //!
 //! // 64 KiB of RAM, a reset vector at $fffc, and one LDA #$42.
 //! let ram = Arc::new(RamStore::new(0x1_0000));
@@ -88,6 +88,33 @@
 //! CMOS successor documents better. Cross-checked against `../gones/cpu6502`,
 //! which is ours and MIT (© Mark Karpelès). No copyleft emulator was consulted.
 
+#![cfg(feature = "cpu-mos6502")]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[allow(unused_imports)]
+pub(crate) mod cpu {
+    pub(crate) use crate as mos6502;
+}
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+}
+
 pub mod disasm;
 mod exec;
 pub mod gdb;
@@ -104,11 +131,11 @@ mod conformance;
 #[cfg(all(test, feature = "std"))]
 mod wozmon;
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{
     CycleGate, Device, DeviceClass, ExportId, Initiator, PropertySpec, RealizeCtx, ResetKind,
@@ -446,17 +473,17 @@ impl Default for Lines {
 
 impl Lines {
     /// `exc` code for a sequence that fetched the NMI vector.
-    pub(super) const EXC_NMI: u32 = 0;
+    pub(crate) const EXC_NMI: u32 = 0;
     /// `exc` code for a hardware IRQ that fetched the IRQ/BRK vector.
-    pub(super) const EXC_IRQ: u32 = 1;
+    pub(crate) const EXC_IRQ: u32 = 1;
     /// `exc` code for a BRK that fetched the IRQ/BRK vector.
-    pub(super) const EXC_BRK: u32 = 2;
+    pub(crate) const EXC_BRK: u32 = 2;
     /// The width of the `exc` code space.
     const EXC_CODES: u32 = 3;
 
     /// An interrupt sequence finished choosing its vector: count it once.
     #[inline]
-    pub(super) fn count_vector(&self, code: u32) {
+    pub(crate) fn count_vector(&self, code: u32) {
         self.exceptions.count(code);
     }
 
@@ -1466,7 +1493,7 @@ pub fn describe_isa() -> String {
 /// The same, for whichever part is asked about.
 #[must_use]
 pub fn describe_isa_for(variant: Variant) -> String {
-    use core::fmt::Write as _;
+    use ::core::fmt::Write as _;
     let mut out = String::new();
     for opcode in 0..=255u8 {
         let insn = isa::decode_as(variant, opcode);

@@ -97,7 +97,7 @@ impl TestBus {
     }
 
     fn take_log(&self) -> Vec<Cycle> {
-        core::mem::take(&mut self.0.lock().log)
+        ::core::mem::take(&mut self.0.lock().log)
     }
 }
 

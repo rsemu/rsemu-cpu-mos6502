@@ -210,7 +210,7 @@ impl<'a> Parser<'a> {
                 while matches!(self.bytes.get(self.at), Some(b'0'..=b'9')) {
                     self.at += 1;
                 }
-                let text = core::str::from_utf8(&self.bytes[start..self.at]).expect("ascii");
+                let text = ::core::str::from_utf8(&self.bytes[start..self.at]).expect("ascii");
                 Json::Num(text.parse().expect("integer"))
             }
         }
@@ -239,8 +239,8 @@ struct Access {
     write: bool,
 }
 
-impl core::fmt::Display for Access {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl ::core::fmt::Display for Access {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         write!(
             f,
             "[{:04x} {:02x} {}]",
@@ -384,7 +384,7 @@ fn run_file(path: &Path, cfg: Config) -> Vec<Failure> {
                 }
             })
             .collect();
-        let got_cycles = core::mem::take(&mut bus.0.lock().1);
+        let got_cycles = ::core::mem::take(&mut bus.0.lock().1);
         if got_cycles != want_cycles {
             let show = |cs: &[Access]| {
                 cs.iter()
