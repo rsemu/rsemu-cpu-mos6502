@@ -1,4 +1,7 @@
 //! The MOS 6502 and its relatives — a cycle-accurate interpreter.
+
+// Keep the summary when this component is disabled. The links below need its API.
+#![cfg(feature = "cpu-mos6502")]
 //!
 //! Covers three parts, chosen by [`Config::variant`] rather than by a build
 //! flag, because one binary has to be able to run a NES and an Apple 1 and a
@@ -88,7 +91,6 @@
 //! CMOS successor documents better. Cross-checked against `../gones/cpu6502`,
 //! which is ours and MIT (© Mark Karpelès). No copyleft emulator was consulted.
 
-#![cfg(feature = "cpu-mos6502")]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
