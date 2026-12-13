@@ -9,15 +9,15 @@
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::Device;
-use crate::core::error::Result;
-use crate::core::space::{
+use rsemu_core::device::Device;
+use rsemu_core::error::Result;
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region, UnassignedPolicy,
 };
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::{self, LockRank};
-use crate::core::value::Width;
-use crate::core::wire::{Wire, WireSource};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::{self, LockRank};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{Wire, WireSource};
 
 use super::*;
 
@@ -728,7 +728,7 @@ fn an_nmi_is_edge_triggered_and_latches_until_serviced() {
 /// `nmi`, because that is the handler that ran. The reset is not counted.
 #[test]
 fn every_interrupt_sequence_is_counted_once_by_its_vector_for_the_exc_channel() {
-    let _exc = crate::core::trace::counting_exceptions();
+    let _exc = rsemu_core::trace::counting_exceptions();
     let h = Harness::running(&[0x00, 0xff]); // BRK
     h.bus.poke(0xfffa, &[0x00, 0xf0]); // NMI vector
     h.bus.poke(0xfffe, &[0x00, 0xe0]); // IRQ/BRK vector
@@ -1201,7 +1201,7 @@ impl MemOps for OnDie {
         Ok(())
     }
     fn constraints(&self) -> AccessConstraints {
-        AccessConstraints::word(Width::U8, crate::core::value::Endian::Little).internal()
+        AccessConstraints::word(Width::U8, rsemu_core::value::Endian::Little).internal()
     }
 }
 
@@ -1273,15 +1273,15 @@ struct OneShotDma {
     step: sync::Mutex<u8>,
 }
 
-impl crate::core::device::CycleGate for OneShotDma {
+impl rsemu_core::device::CycleGate for OneShotDma {
     fn arbitrate(
         &self,
         cycle: u64,
         _held: u64,
         _bus: u8,
         write: bool,
-    ) -> crate::core::device::Arbitration {
-        use crate::core::device::Arbitration;
+    ) -> rsemu_core::device::Arbitration {
+        use rsemu_core::device::Arbitration;
         if write || cycle < *self.at.lock() {
             return Arbitration::Release;
         }
@@ -1470,8 +1470,8 @@ fn realize_does_nothing_outward_and_bind_is_what_needs_a_space() {
     // with nowhere to fetch from is still a config error, just one instant
     // later (`ROADMAP.md` §4.4).
     let cpu = Mos6502::new(Config::default());
-    let mut deferred = crate::core::device::Deferred::new();
-    let ctx_hosts = crate::core::HostObjects::new();
+    let mut deferred = rsemu_core::device::Deferred::new();
+    let ctx_hosts = rsemu_core::HostObjects::new();
     let mut ctx = RealizeCtx::new("cpu", RequesterId::ANONYMOUS, &mut deferred, &ctx_hosts);
     assert!(cpu.realize(&mut ctx).is_ok());
     assert!(cpu.space().is_none(), "realize attaches nothing");

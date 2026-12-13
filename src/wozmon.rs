@@ -55,10 +55,10 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use std::path::PathBuf;
 
-use crate::core::space::{
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region, UnassignedPolicy,
 };
-use crate::core::sync::{self, LockRank};
+use rsemu_core::sync::{self, LockRank};
 
 use super::{Config, Mos6502, Variant};
 
@@ -148,7 +148,7 @@ impl MemOps for Board {
                 // The holes the board leaves — the VIA at $6000 among them.
                 // Nothing drives the bus, so the CPU sees what it last put
                 // there; the core models that as open bus and counts it.
-                _ => return Err(crate::core::error::BusError::Unassigned),
+                _ => return Err(rsemu_core::error::BusError::Unassigned),
             };
         }
         Ok(())
@@ -171,7 +171,7 @@ impl MemOps for Board {
                 0x5001..=ACIA_TOP => {}
                 // ROM. A write lands on nothing, which is what a ROM does.
                 ROM_BASE.. => {}
-                _ => return Err(crate::core::error::BusError::Unassigned),
+                _ => return Err(rsemu_core::error::BusError::Unassigned),
             }
         }
         Ok(())

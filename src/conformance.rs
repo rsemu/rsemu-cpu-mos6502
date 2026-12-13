@@ -75,10 +75,10 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use std::path::Path;
 
-use crate::core::space::{
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region, UnassignedPolicy,
 };
-use crate::core::sync::{self, LockRank};
+use rsemu_core::sync::{self, LockRank};
 
 use super::{Config, Mos6502, Regs};
 

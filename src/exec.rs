@@ -6,7 +6,7 @@
 //! internal state it can hide — so this interpreter has no cycle counter to
 //! add to. [`Exec::read`] and [`Exec::write`] *are* the clock: each one
 //! charges exactly one cycle and drives it through
-//! [`AddressSpace`](crate::core::space::AddressSpace). A dummy read is
+//! [`AddressSpace`](rsemu_core::space::AddressSpace). A dummy read is
 //! therefore not an approximation of timing, it is the timing, and it lands on
 //! the bus where hardware would see it. That matters: the NES's `$2007` port
 //! advances on any read, `$4016` clocks the controller shift register, and a
@@ -53,10 +53,10 @@
 //! in the 6502" (6502.org) for the decimal `ADC`/`SBC` algorithm. See
 //! `docs/cpu/6502.md`.
 
-use crate::core::device::{Arbitration, CycleGate};
-use crate::core::sched::TickCursor;
-use crate::core::space::{AddressSpace, MemAttrs};
-use crate::core::value::Width;
+use rsemu_core::device::{Arbitration, CycleGate};
+use rsemu_core::sched::TickCursor;
+use rsemu_core::space::{AddressSpace, MemAttrs};
+use rsemu_core::value::Width;
 
 use super::isa::{Access, BitOp, Insn, Mode, Op, decode_as};
 use super::{Config, Interrupt, Lines, Regs, flags};

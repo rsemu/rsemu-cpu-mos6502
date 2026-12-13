@@ -97,27 +97,6 @@ extern crate alloc;
 /// Package version of this crate, for recording the build alongside a snapshot.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
-// moved out of the rsemu monolith and still names `crate::core::…`,
-// `crate::dev::…` and so on; these resolve those paths to the crates that
-// hold them now. Transitional: the paths can be rewritten to the direct form
-// at leisure.
-#[allow(unused_imports)]
-use rsemu_core as core;
-#[allow(unused_imports)]
-use rsemu_core::host;
-#[allow(unused_imports)]
-use rsemu_core::machine;
-#[allow(unused_imports)]
-pub(crate) mod cpu {
-    pub(crate) use crate as mos6502;
-}
-#[allow(unused_imports)]
-pub(crate) mod dev {
-    pub(crate) use rsemu_core::dev::*;
-    pub(crate) use rsemu_core::dt::fdt;
-}
-
 pub mod disasm;
 mod exec;
 pub mod gdb;
@@ -140,19 +119,19 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{
+use rsemu_core::device::{
     CycleGate, Device, DeviceClass, ExportId, Initiator, PropertySpec, RealizeCtx, ResetKind,
     SinkPin,
 };
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::registry::Registry;
-use crate::core::sched::{Budget, Consumed, ExitFlag, TickCursor};
-use crate::core::space::{AddressSpace, MemAttrs, RequesterId};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{self, AtomicBool, AtomicU32, LockRank, Ordering};
-use crate::core::value::Width;
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::registry::Registry;
+use rsemu_core::sched::{Budget, Consumed, ExitFlag, TickCursor};
+use rsemu_core::space::{AddressSpace, MemAttrs, RequesterId};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{self, AtomicBool, AtomicU32, LockRank, Ordering};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink};
 
 use exec::{Exec, State};
 pub use isa::Variant;
@@ -458,7 +437,7 @@ pub(crate) struct Lines {
     /// nothing new threaded through it — and because it is not guest state:
     /// [`Lines::snapshot`] and [`Lines::restore`] leave it alone, so it is in
     /// no snapshot, not in the state hash, and survives a reset.
-    exceptions: crate::core::trace::Exceptions,
+    exceptions: rsemu_core::trace::Exceptions,
 }
 
 impl Default for Lines {
@@ -469,7 +448,7 @@ impl Default for Lines {
             nmi_sampled: AtomicBool::new(false),
             nmi_latch: AtomicBool::new(false),
             reset_req: AtomicBool::new(false),
-            exceptions: crate::core::trace::Exceptions::new(Lines::EXC_CODES),
+            exceptions: rsemu_core::trace::Exceptions::new(Lines::EXC_CODES),
         }
     }
 }
@@ -491,7 +470,7 @@ impl Lines {
     }
 
     /// Every interrupt sequence run so far, by what it vectored through.
-    fn exception_report(&self) -> Vec<crate::core::trace::ExceptionCount> {
+    fn exception_report(&self) -> Vec<rsemu_core::trace::ExceptionCount> {
         self.exceptions.report(|code| match code {
             Lines::EXC_NMI => (String::from("nmi"), true),
             Lines::EXC_IRQ => (String::from("irq"), true),
@@ -952,7 +931,7 @@ impl Mos6502 {
     /// below needs no special case: `used < allowance` is the path a halt
     /// already used.
     ///
-    /// [`Runnable::run`]: crate::core::sched::Runnable::run
+    /// [`Runnable::run`]: rsemu_core::sched::Runnable::run
     pub fn run_budget(&self, ticks: u64) -> u64 {
         let owed = self.session.lock().state.debt;
         if owed >= ticks {
@@ -1077,14 +1056,14 @@ pub static CLASS: DeviceClass = DeviceClass {
 };
 
 /// Register the MOS 6502 core with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `cpu-mos6502`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `cpu-mos6502`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("cpu-mos6502", crate::VERSION, |c| {
         c.add_gdb_arch(&gdb::MOS6502);
         c.add_classes(register_classes, bind, [schema()])?;
@@ -1117,7 +1096,7 @@ pub fn register_classes(reg: &mut Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the step is already registered.
-pub fn migrations(migrations: &mut crate::core::state::Migrations) -> Result<()> {
+pub fn migrations(migrations: &mut rsemu_core::state::Migrations) -> Result<()> {
     migrations.register(CLASS.name, 4, |r, out| {
         let body = r.take(r.remaining())?;
         let level = body
@@ -1143,7 +1122,7 @@ impl Device for Mos6502 {
         Ok(())
     }
 
-    fn exceptions(&self) -> Option<Vec<crate::core::trace::ExceptionCount>> {
+    fn exceptions(&self) -> Option<Vec<rsemu_core::trace::ExceptionCount>> {
         Some(self.lines.exception_report())
     }
 
@@ -1307,8 +1286,8 @@ impl Initiator for Mos6502 {
 
 /// The machine layer's half: a 6502 needs an address space, and this is where
 /// the machine gives it one.
-impl crate::machine::Instance for Mos6502 {
-    fn bind(&self, ctx: &crate::machine::BindCtx<'_>) -> Result<()> {
+impl rsemu_core::machine::Instance for Mos6502 {
+    fn bind(&self, ctx: &rsemu_core::machine::BindCtx<'_>) -> Result<()> {
         // A CPU with no address space cannot fetch, and a machine that runs
         // zero instructions and says nothing is the worst of both worlds.
         let space = ctx.space().ok_or_else(|| Error::Config {
@@ -1333,7 +1312,7 @@ impl crate::machine::Instance for Mos6502 {
 /// # Errors
 ///
 /// If the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS.name, |props| {
         Ok(Arc::new(Mos6502::from_props(props)?))
     })
@@ -1341,8 +1320,8 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 
 /// What the validator should know about `cpu.mos6502`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS.name)
         .prop(PropSchema::new("variant", ValueKind::Str).values(&["6502", "2a03", "65c02"]))
         .prop(PropSchema::new("decimal", ValueKind::Bool))
@@ -1364,7 +1343,7 @@ pub fn schema() -> crate::machine::validate::ClassSchema {
 /// the cartridge), so this keeps a [`FanIn`] and wire-ORs them — which is what
 /// the open-collector line does in hardware.
 ///
-/// [`Wire`]: crate::core::wire::Wire
+/// [`Wire`]: rsemu_core::wire::Wire
 #[derive(Debug)]
 pub struct InterruptPin {
     lines: Arc<Lines>,
@@ -1439,7 +1418,7 @@ impl WireSink for InterruptPin {
 ///
 /// Wire-OR, like the interrupt pins: any source holding the line asserts it.
 ///
-/// [`Wire`]: crate::core::wire::Wire
+/// [`Wire`]: rsemu_core::wire::Wire
 #[derive(Debug)]
 pub struct ResetPin {
     lines: Arc<Lines>,
